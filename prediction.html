@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BS Predictor</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#050a14; --panel:#0b1425; --border:#1a2a4a;
+    --accent:#00d4ff; --green:#00ff88; --red:#ff3366;
+    --yellow:#ffd700; --text:#c8ddf5; --muted:#4a6080;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{background:var(--bg);color:var(--text);font-family:'Rajdhani',sans-serif;min-height:100vh;}
+  body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse 80% 50% at 20% 10%,rgba(0,212,255,0.05) 0%,transparent 60%),radial-gradient(ellipse 60% 40% at 80% 90%,rgba(0,255,136,0.04) 0%,transparent 60%);pointer-events:none;z-index:0;}
+  .wrap{position:relative;z-index:1;max-width:480px;margin:0 auto;padding:14px;}
+
+  .header{text-align:center;padding:18px 0 14px;}
+  .header h1{font-family:'Orbitron',monospace;font-size:20px;font-weight:900;color:var(--accent);letter-spacing:3px;text-shadow:0 0 20px rgba(0,212,255,0.5);}
+  .header p{font-size:12px;color:var(--muted);margin-top:4px;letter-spacing:1px;}
+  .creator-box{margin-top:14px;padding:10px 20px;border-radius:14px;background:linear-gradient(135deg,rgba(0,212,255,0.08),rgba(0,255,136,0.06));border:1px solid rgba(0,212,255,0.25);display:inline-block;}
+  .creator-label{font-size:9px;color:var(--muted);letter-spacing:3px;text-transform:uppercase;margin-bottom:5px;}
+  .creator-name{font-size:22px;font-weight:900;letter-spacing:3px;background:linear-gradient(90deg,#00d4ff,#00ff88,#ffd700,#ff3366,#00d4ff);background-size:300% auto;-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;animation:shine 3s linear infinite;}
+  @keyframes shine{to{background-position:300% center;}}
+
+  /* Input card */
+  .input-card{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:16px;margin-bottom:12px;position:relative;overflow:hidden;}
+  .input-card::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--accent),transparent);opacity:0.4;}
+  .step-row{display:flex;align-items:center;gap:8px;margin-bottom:10px;}
+  .step-num{width:22px;height:22px;border-radius:50%;background:rgba(0,212,255,0.15);border:1px solid rgba(0,212,255,0.3);color:var(--accent);font-family:'Orbitron',monospace;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+  .step-txt{font-size:13px;color:var(--muted);}
+  .input-row{display:flex;gap:8px;}
+  .pinput{background:rgba(0,212,255,0.05);border:1px solid var(--border);border-radius:10px;color:var(--accent);font-family:'Orbitron',monospace;font-size:13px;padding:12px 14px;flex:1;outline:none;transition:border-color 0.2s;}
+  .pinput:focus{border-color:var(--accent);}
+  .pinput::placeholder{color:var(--muted);font-size:11px;font-family:'Rajdhani',sans-serif;}
+  .pbtn{padding:12px 16px;border-radius:10px;border:1px solid rgba(0,212,255,0.35);background:linear-gradient(135deg,#003a5a,#001f33);color:var(--accent);font-family:'Orbitron',monospace;font-size:10px;font-weight:700;cursor:pointer;white-space:nowrap;transition:all 0.2s;}
+  .pbtn:hover{border-color:var(--accent);box-shadow:0 0 14px rgba(0,212,255,0.2);}
+  .pbtn:active{transform:scale(0.97);}
+
+  /* Prediction box */
+  .pred-box{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:20px 16px;margin-bottom:12px;text-align:center;}
+  .period-lbl{font-family:'Orbitron',monospace;font-size:10px;color:var(--muted);letter-spacing:2px;margin-bottom:3px;}
+  .period-val{font-family:'Orbitron',monospace;font-size:14px;color:var(--accent);margin-bottom:12px;font-weight:700;text-shadow:0 0 10px rgba(0,212,255,0.4);}
+  .pred-lbl{font-size:11px;color:var(--muted);letter-spacing:2px;margin-bottom:5px;text-transform:uppercase;}
+  .pred-val{font-family:'Orbitron',monospace;font-size:52px;font-weight:900;margin-bottom:4px;}
+  .pred-val.big{color:var(--green);text-shadow:0 0 30px rgba(0,255,136,0.6);animation:glow 1.8s infinite alternate;}
+  .pred-val.small{color:var(--red);text-shadow:0 0 30px rgba(255,51,102,0.6);animation:glow 1.8s infinite alternate;}
+  .pred-val.idle{color:var(--muted);font-size:16px;padding:18px 0;}
+  @keyframes glow{from{filter:brightness(1);}to{filter:brightness(1.3);}}
+  @keyframes pop{0%{transform:scale(0.7);opacity:0;}60%{transform:scale(1.1);}100%{transform:scale(1);opacity:1;}}
+  .pred-val.animate{animation:pop 0.4s ease, glow 1.8s 0.4s infinite alternate;}
+
+  .conf-wrap{margin-top:12px;}
+  .conf-top{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:5px;}
+  .conf-top b{color:var(--yellow);}
+  .conf-bar{height:5px;background:rgba(255,255,255,0.05);border-radius:99px;overflow:hidden;}
+  .conf-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,var(--accent),var(--yellow));transition:width 0.5s ease;}
+  .tags{display:flex;gap:5px;justify-content:center;flex-wrap:wrap;margin-top:10px;}
+  .tag{background:rgba(0,212,255,0.08);border:1px solid rgba(0,212,255,0.15);border-radius:20px;padding:3px 9px;font-size:10px;color:var(--accent);}
+
+  /* Step 2 */
+  .step2{background:var(--panel);border:1px solid rgba(255,215,0,0.25);border-radius:16px;padding:16px;margin-bottom:12px;display:none;animation:fadeUp 0.3s ease;}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
+  .wait-badge{display:inline-flex;align-items:center;gap:6px;background:rgba(255,215,0,0.08);border:1px solid rgba(255,215,0,0.2);border-radius:8px;padding:6px 12px;margin-bottom:12px;font-size:12px;color:var(--yellow);}
+  .dot-blink{width:7px;height:7px;border-radius:50%;background:var(--yellow);animation:blink 1s infinite;}
+  @keyframes blink{0%,100%{opacity:1;}50%{opacity:0.1;}}
+  .btn-row{display:flex;gap:8px;}
+  .rbtn{padding:14px 0;border-radius:10px;border:none;font-family:'Orbitron',monospace;font-size:14px;font-weight:700;cursor:pointer;flex:1;transition:all 0.2s;letter-spacing:1px;}
+  .rbtn:active{transform:scale(0.96);}
+  .rbtn-big{background:linear-gradient(135deg,#1a4a2a,#0d3320);color:var(--green);border:1px solid rgba(0,255,136,0.3);}
+  .rbtn-big:hover{border-color:var(--green);box-shadow:0 0 16px rgba(0,255,136,0.25);}
+  .rbtn-small{background:linear-gradient(135deg,#4a1a2a,#330d1a);color:var(--red);border:1px solid rgba(255,51,102,0.3);}
+  .rbtn-small:hover{border-color:var(--red);box-shadow:0 0 16px rgba(255,51,102,0.25);}
+
+  /* Stats */
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px;}
+  .scard{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:10px 4px;text-align:center;}
+  .slbl{font-size:10px;color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin-bottom:4px;}
+  .sval{font-family:'Orbitron',monospace;font-size:18px;font-weight:700;}
+  .sv-b{color:var(--green);} .sv-s{color:var(--red);} .sv-t{color:var(--accent);} .sv-a{color:var(--yellow);}
+
+  /* Last pattern */
+  .pattern-row{display:flex;align-items:center;justify-content:space-between;background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:10px 14px;margin-bottom:12px;}
+  .badges{display:flex;gap:4px;}
+  .badge{width:26px;height:26px;border-radius:5px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;}
+  .badge-B{background:rgba(0,255,136,0.12);color:var(--green);border:1px solid rgba(0,255,136,0.25);}
+  .badge-S{background:rgba(255,51,102,0.12);color:var(--red);border:1px solid rgba(255,51,102,0.25);}
+
+  /* History */
+  .hcard{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:14px;margin-bottom:12px;}
+  .hhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;}
+  .htitle{font-family:'Orbitron',monospace;font-size:10px;color:var(--muted);letter-spacing:2px;text-transform:uppercase;}
+  .clrbtn{background:rgba(255,51,102,0.08);border:1px solid rgba(255,51,102,0.2);color:var(--red);border-radius:6px;padding:4px 10px;font-size:12px;cursor:pointer;font-family:'Rajdhani',sans-serif;font-weight:600;}
+  .dots{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:10px;}
+  .dot{width:12px;height:12px;border-radius:50%;}
+  .dot-big{background:var(--green);box-shadow:0 0 5px rgba(0,255,136,0.4);}
+  .dot-small{background:var(--red);box-shadow:0 0 5px rgba(255,51,102,0.4);}
+  .hlist{max-height:250px;overflow-y:auto;}
+  .hlist::-webkit-scrollbar{width:3px;} .hlist::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px;}
+  .hitem{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid rgba(26,42,74,0.5);}
+  .hitem:last-child{border-bottom:none;}
+  .hp{font-family:'Orbitron',monospace;font-size:10px;color:var(--muted);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .hpred{font-size:10px;padding:2px 7px;border-radius:4px;font-weight:700;}
+  .hpred-b{background:rgba(0,255,136,0.08);color:var(--green);border:1px solid rgba(0,255,136,0.2);}
+  .hpred-s{background:rgba(255,51,102,0.08);color:var(--red);border:1px solid rgba(255,51,102,0.2);}
+  .hres{font-family:'Orbitron',monospace;font-size:12px;font-weight:700;padding:3px 10px;border-radius:4px;}
+  .hres-b{background:rgba(0,255,136,0.12);color:var(--green);border:1px solid rgba(0,255,136,0.25);}
+  .hres-s{background:rgba(255,51,102,0.12);color:var(--red);border:1px solid rgba(255,51,102,0.25);}
+  .hres-p{background:rgba(255,215,0,0.08);color:var(--yellow);border:1px solid rgba(255,215,0,0.2);font-size:10px;}
+  .acc{font-size:14px;}
+
+  .disc{text-align:center;font-size:10px;color:var(--muted);padding:10px;border-top:1px solid var(--border);line-height:1.6;opacity:0.6;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="header">
+    <h1>⚡ BS PREDICTOR</h1>
+    <p>BIG / SMALL · Pattern Analysis</p>
+    <div class="creator-box">
+      <div class="creator-label">Created by</div>
+      <div class="creator-name">𝙽𝚄𝚁𝚄𝙻 𝙸𝚂𝙻𝙰𝙼</div>
+    </div>
+  </div>
+
+  <!-- Step 1 -->
+  <div class="input-card">
+    <div class="step-row">
+      <div class="step-num">1</div>
+      <div class="step-txt">পিরিয়ড নম্বর লিখুন → ENTER বা PREDICT চাপুন</div>
+    </div>
+    <div class="input-row">
+      <input class="pinput" id="pinput" type="text" placeholder="পিরিয়ড নম্বর টাইপ করুন..."
+        onkeydown="if(event.key==='Enter')predict()">
+      <button class="pbtn" onclick="predict()">PREDICT →</button>
+    </div>
+  </div>
+
+  <!-- Prediction display -->
+  <div class="pred-box">
+    <div class="period-lbl">পিরিয়ড নম্বর</div>
+    <div class="period-val" id="pvPeriod">—</div>
+    <div class="pred-lbl">প্রেডিকশন</div>
+    <div class="pred-val idle" id="pvResult">পিরিয়ড লিখুন ↑</div>
+    <div id="confWrap" style="display:none">
+      <div class="conf-wrap">
+        <div class="conf-top"><span>CONFIDENCE</span><b id="confPct">—</b></div>
+        <div class="conf-bar"><div class="conf-fill" id="confFill" style="width:0%"></div></div>
+      </div>
+      <div class="tags" id="tagsRow"></div>
+    </div>
+  </div>
+
+  <!-- Step 2 -->
+  <div class="step2" id="step2">
+    <div class="step-row" style="margin-bottom:10px">
+      <div class="step-num">2</div>
+      <div class="step-txt">রেজাল্ট আসলে নিচে চাপুন</div>
+    </div>
+    <div class="wait-badge">
+      <div class="dot-blink"></div>
+      <span id="waitTxt">অপেক্ষায়...</span>
+    </div>
+    <div class="btn-row">
+      <button class="rbtn rbtn-big" onclick="record('BIG')">✅ BIG</button>
+      <button class="rbtn rbtn-small" onclick="record('SMALL')">🔴 SMALL</button>
+    </div>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats">
+    <div class="scard"><div class="slbl">BIG</div><div class="sval sv-b" id="sBig">0</div></div>
+    <div class="scard"><div class="slbl">SMALL</div><div class="sval sv-s" id="sSmall">0</div></div>
+    <div class="scard"><div class="slbl">মোট</div><div class="sval sv-t" id="sTotal">0</div></div>
+    <div class="scard"><div class="slbl">সঠিক%</div><div class="sval sv-a" id="sAcc">—</div></div>
+  </div>
+
+  <!-- Pattern -->
+  <div class="pattern-row">
+    <div style="font-size:13px;color:var(--muted)">সর্বশেষ</div>
+    <div class="badges" id="badges"></div>
+  </div>
+
+  <!-- History -->
+  <div class="hcard">
+    <div class="hhead">
+      <div class="htitle">📋 ইতিহাস</div>
+      <button class="clrbtn" onclick="clearAll()">🗑 মুছুন</button>
+    </div>
+    <div class="dots" id="dots"></div>
+    <div class="hlist" id="hlist">
+      <div style="text-align:center;padding:20px;color:var(--muted);font-size:13px">📭 এখনো কোনো ডেটা নেই</div>
+    </div>
+  </div>
+
+  <div class="disc">⚠️ এটি শুধুমাত্র প্যাটার্ন বিশ্লেষণ টুল। প্রেডিকশন ১০০% নিশ্চিত নয়।<br><br><span style="font-size:13px;letter-spacing:2px;background:linear-gradient(90deg,#00d4ff,#00ff88,#ffd700);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;font-weight:700;">✦ 𝙽𝚄𝚁𝚄𝙻 𝙸𝚂𝙻𝙰𝙼 ✦</span></div>
+</div>
+
+<script>
+let data = JSON.parse(localStorage.getItem('bsp4') || '[]');
+let pending = null;
+
+// ── Analyze ──────────────────────────────────
+function analyze() {
+  const done = data.filter(d => d.result);
+  const n = done.length;
+  // Default: alternate from last, or BIG if no history
+  if (n === 0) return { prediction: 'BIG', confidence: 52, signals: ['DEFAULT'] };
+
+  const res = done.map(d => d.result);
+  let score = 0;
+  const sigs = [];
+  const last = res[res.length - 1];
+
+  if (n === 1) {
+    // Just flip last
+    score = last === 'BIG' ? -1 : 1;
+    sigs.push('ANTI-LAST');
+  } else if (n === 2) {
+    if (res[0] === res[1]) { score = last === 'BIG' ? -2 : 2; sigs.push('DOUBLE PAT'); }
+    else { score = last === 'BIG' ? -1 : 1; sigs.push('ALTERNATING'); }
+  } else {
+    // Streak
+    let streak = 1;
+    for (let i = res.length - 2; i >= 0; i--) {
+      if (res[i] === last) streak++; else break;
+    }
+    if (streak >= 3) { score += last === 'BIG' ? -2 : 2; sigs.push('STREAK REV'); }
+
+    // Double
+    if (n >= 2 && res[n-1] === res[n-2]) { score += last === 'BIG' ? -1.5 : 1.5; if(!sigs.includes('DOUBLE PAT')) sigs.push('DOUBLE PAT'); }
+
+    // Alternating last 4
+    const t = res.slice(-4);
+    let alt = t.length >= 4;
+    for (let i = 1; i < t.length; i++) { if (t[i] === t[i-1]) { alt = false; break; } }
+    if (alt) { score += last === 'BIG' ? -1 : 1; sigs.push('ALTERNATING'); }
+
+    // Freq bias last 10
+    const r10 = res.slice(-10);
+    const b10 = r10.filter(r => r === 'BIG').length;
+    const s10 = r10.length - b10;
+    if (b10 > s10 + 3) { score -= 1; sigs.push('FREQ BIAS'); }
+    else if (s10 > b10 + 3) { score += 1; sigs.push('FREQ BIAS'); }
+
+    // Anti-last weight
+    score += last === 'BIG' ? -0.5 : 0.5;
+  }
+
+  if (sigs.length === 0) sigs.push('PATTERN');
+  const prediction = score >= 0 ? 'BIG' : 'SMALL';
+  const confidence = Math.min(93, 52 + Math.abs(score) * 8);
+  return { prediction, confidence: Math.round(confidence), signals: sigs };
+}
+
+// ── Predict (Step 1) ─────────────────────────
+function predict() {
+  const inp = document.getElementById('pinput');
+  const period = inp.value.trim();
+  if (!period) { inp.style.borderColor = 'var(--red)'; setTimeout(() => inp.style.borderColor = '', 700); return; }
+
+  // Duplicate check
+  const dup = data.find(d => d.period === period);
+  if (dup && !dup.result) { alert('এই পিরিয়ড pending আছে! আগে রেজাল্ট দিন।'); return; }
+  if (dup && dup.result) { alert('এই পিরিয়ডের রেজাল্ট আগেই এন্টার হয়েছে!'); return; }
+
+  const a = analyze();
+
+  // Show prediction
+  document.getElementById('pvPeriod').textContent = period;
+  const pv = document.getElementById('pvResult');
+  pv.textContent = a.prediction;
+  pv.className = `pred-val ${a.prediction === 'BIG' ? 'big' : 'small'} animate`;
+
+  document.getElementById('confWrap').style.display = 'block';
+  document.getElementById('confPct').textContent = a.confidence + '%';
+  document.getElementById('confFill').style.width = a.confidence + '%';
+  document.getElementById('tagsRow').innerHTML = a.signals.map(s => `<span class="tag">${s}</span>`).join('');
+
+  // Save pending
+  pending = period;
+  data.push({ period, prediction: a.prediction, confidence: a.confidence, result: null, correct: null });
+  save();
+
+  // Show step 2
+  document.getElementById('waitTxt').textContent = `পিরিয়ড ${period} — রেজাল্ট কি এলো?`;
+  const s2 = document.getElementById('step2');
+  s2.style.display = 'block';
+  setTimeout(() => s2.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 100);
+
+  inp.value = '';
+  render();
+}
+
+// ── Record result (Step 2) ───────────────────
+function record(result) {
+  if (!pending) return;
+  const entry = data.find(d => d.period === pending && !d.result);
+  if (entry) {
+    entry.result = result;
+    entry.correct = entry.prediction ? (entry.prediction === result) : null;
+  }
+  pending = null;
+  document.getElementById('step2').style.display = 'none';
+  save();
+  render();
+}
+
+function save() { localStorage.setItem('bsp4', JSON.stringify(data)); }
+
+function render() {
+  const done = data.filter(d => d.result);
+  const bigs = done.filter(d => d.result === 'BIG').length;
+  const smalls = done.filter(d => d.result === 'SMALL').length;
+  const correct = done.filter(d => d.correct === true).length;
+  const withP = done.filter(d => d.prediction).length;
+
+  document.getElementById('sBig').textContent = bigs;
+  document.getElementById('sSmall').textContent = smalls;
+  document.getElementById('sTotal').textContent = done.length;
+  document.getElementById('sAcc').textContent = withP > 0 ? Math.round(correct/withP*100)+'%' : '—';
+
+  // Badges
+  document.getElementById('badges').innerHTML = done.slice(-8).map(d =>
+    `<div class="badge badge-${d.result[0]}">${d.result[0]}</div>`).join('');
+
+  // Dots
+  document.getElementById('dots').innerHTML = done.slice(-20).map(d =>
+    `<div class="dot dot-${d.result.toLowerCase()}"></div>`).join('');
+
+  // History
+  const hl = document.getElementById('hlist');
+  if (data.length === 0) { hl.innerHTML = `<div style="text-align:center;padding:20px;color:var(--muted);font-size:13px">📭 এখনো কোনো ডেটা নেই</div>`; return; }
+
+  hl.innerHTML = [...data].reverse().map(d => {
+    const predBadge = d.prediction ? `<span class="hpred ${d.prediction==='BIG'?'hpred-b':'hpred-s'}">↗${d.prediction}</span>` : '';
+    const resBadge = !d.result
+      ? `<span class="hres hres-p">⏳</span>`
+      : `<span class="hres ${d.result==='BIG'?'hres-b':'hres-s'}">${d.result}</span>`;
+    const acc = d.correct === true ? '✅' : d.correct === false ? '❌' : '';
+    return `<div class="hitem"><div class="hp">${d.period}</div>${predBadge}${resBadge}<span class="acc">${acc}</span></div>`;
+  }).join('');
+}
+
+function clearAll() {
+  if (!confirm('সব ডেটা মুছে ফেলবেন?')) return;
+  data = []; pending = null;
+  localStorage.removeItem('bsp4');
+  document.getElementById('step2').style.display = 'none';
+  document.getElementById('pvResult').textContent = 'পিরিয়ড লিখুন ↑';
+  document.getElementById('pvResult').className = 'pred-val idle';
+  document.getElementById('pvPeriod').textContent = '—';
+  document.getElementById('confWrap').style.display = 'none';
+  render();
+}
+
+// Restore session
+const p = data.find(d => !d.result);
+if (p) {
+  pending = p.period;
+  document.getElementById('waitTxt').textContent = `পিরিয়ড ${p.period} — রেজাল্ট কি এলো?`;
+  document.getElementById('step2').style.display = 'block';
+  document.getElementById('pvPeriod').textContent = p.period;
+  if (p.prediction) {
+    const pv = document.getElementById('pvResult');
+    pv.textContent = p.prediction;
+    pv.className = `pred-val ${p.prediction==='BIG'?'big':'small'}`;
+    document.getElementById('confWrap').style.display = 'block';
+    document.getElementById('confPct').textContent = (p.confidence||'—')+'%';
+    document.getElementById('confFill').style.width = (p.confidence||0)+'%';
+  }
+}
+render();
+</script>
+</body>
+</html>
